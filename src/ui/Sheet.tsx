@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
 } from 'react'
 
 interface Props {
@@ -14,6 +15,11 @@ interface Props {
   aside?: ReactNode // right side of the title row (the run on 04)
   onClose: () => void
   children: ReactNode
+  // Where focus goes when the sheet opens (default: the title). Search
+  // puts it in the text field so the keyboard comes up.
+  initialFocus?: RefObject<HTMLElement | null>
+  titleHidden?: boolean // read by screen readers only (search, 06)
+  aboveKeyboard?: boolean // ride up with the phone's keyboard (search)
 }
 
 // How far the sheet has to be pulled down before letting go closes it.
@@ -24,19 +30,31 @@ const CLOSE_DISTANCE = 80
 // control that opened it. Closes by swiping down, tapping the dimmed map,
 // Escape, or the handle (a "Close" button with a 44 px tap area). Slides
 // up, or fades with reduced motion (theme.css shortens the animation).
-export function Sheet({ title, subtitle, aside, onClose, children }: Props) {
+export function Sheet({
+  title,
+  subtitle,
+  aside,
+  onClose,
+  children,
+  initialFocus,
+  titleHidden,
+  aboveKeyboard,
+}: Props) {
   const titleId = useId()
   const sheetRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [drag, setDrag] = useState<{ startY: number; dy: number }>()
+  const keyboard = useKeyboardHeight(aboveKeyboard === true)
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
-    titleRef.current?.focus()
+    ;(initialFocus?.current ?? titleRef.current)?.focus()
     return () => {
       // Back to the run label, product menu or legend that opened it.
       if (opener && document.contains(opener)) opener.focus()
     }
+    // Only when the sheet opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Keep Tab and Shift+Tab inside the sheet; Escape closes it.
@@ -82,7 +100,10 @@ export function Sheet({ title, subtitle, aside, onClose, children }: Props) {
   }
 
   return (
-    <div className="sheet-layer">
+    <div
+      className="sheet-layer"
+      style={keyboard ? { bottom: keyboard } : undefined}
+    >
       {/* The dimmed map: tap to close (not a stop for screen readers,
           which have the Close button). */}
       <div className="sheet-scrim" onClick={onClose} aria-hidden />
@@ -118,7 +139,7 @@ export function Sheet({ title, subtitle, aside, onClose, children }: Props) {
             <h2
               id={titleId}
               ref={titleRef}
-              className="sheet-title t-heading"
+              className={`sheet-title t-heading${titleHidden ? ' visually-hidden' : ''}`}
               tabIndex={-1}
             >
               {title}
@@ -131,4 +152,30 @@ export function Sheet({ title, subtitle, aside, onClose, children }: Props) {
       </div>
     </div>
   )
+}
+
+// How much of the screen the phone's keyboard covers, from the visual
+// viewport (iPhone keeps the page full height under the keyboard; Android
+// may shrink it, which leaves nothing to add).
+function useKeyboardHeight(enabled: boolean): number {
+  const [height, setHeight] = useState(0)
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!enabled || !viewport) return
+    const update = () =>
+      setHeight(
+        Math.max(
+          0,
+          Math.round(window.innerHeight - viewport.height - viewport.offsetTop),
+        ),
+      )
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+    }
+  }, [enabled])
+  return height
 }

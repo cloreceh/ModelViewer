@@ -1,5 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
+import { LocationSearchSheet } from '../features/location-search/LocationSearchSheet'
+import { SettingsScreen } from '../features/settings/SettingsScreen'
+import { PointReadout } from '../map/PointReadout'
+import type { Place } from '../state/store'
 import {
   DEFAULT_PRODUCT,
   MODELS,
@@ -36,11 +40,12 @@ import { BottomPanel } from '../time/BottomPanel'
 
 const APP_NAME = 'Model Viewer'
 
-// Search and Settings open their screens in Week 10. Kept as named stubs
-// so the buttons are in place for focus order and layout.
-const notYet = () => {}
+type SheetName = 'models' | 'products' | 'legend' | 'credits' | 'search'
 
-type SheetName = 'models' | 'products' | 'legend' | 'credits'
+// Two taps this close together are a double-tap zoom, not a pin.
+const DOUBLE_TAP_MS = 300
+// Zoom a search result opens at (or closer, if the map already is).
+const SEARCH_ZOOM = 6
 
 // The view before a model or product switch, for Undo and for working out
 // whether the kept valid time had to move.
@@ -66,6 +71,10 @@ export function MapScreen() {
   const recentProducts = useAppStore((s) => s.recentProducts)
   const showToast = useToast((s) => s.show)
   const toggleLegendLabels = useAppStore((s) => s.toggleLegendLabels)
+  const pinned = useAppStore((s) => s.pinned)
+  const setPinned = useAppStore((s) => s.setPinned)
+  const recentPlaces = useAppStore((s) => s.recentPlaces)
+  const addRecentPlace = useAppStore((s) => s.addRecentPlace)
   const theme = useTheme()
 
   const { data, error: runError } = useProductRuns(model, productId)
@@ -74,6 +83,10 @@ export function MapScreen() {
   const [preview, setPreview] = useState<number>()
   const [announcement, setAnnouncement] = useState('')
   const [sheet, setSheet] = useState<SheetName>()
+  // Settings covers the map (07) but the map stays underneath, so units
+  // and theme change it in place and Back returns to the same view.
+  const [settings, setSettings] = useState<'top' | 'about'>()
+  const [readoutFocus, setReadoutFocus] = useState(0)
   const switchRef = useRef<Switch | null>(null)
 
   const p = product(productId)
@@ -219,6 +232,66 @@ export function MapScreen() {
     switchRef.current = { key: `${model}/${next}`, before, toasted: false }
   }
 
+  // Tap the map to pin the readout there (05). A second tap right after is
+  // a double-tap zoom, so a pin waits for it. Enter on the focused map pins
+  // its center, for keyboards and switch control.
+  useEffect(() => {
+    if (!map) return
+    let timer: number | undefined
+    const onClick = (e: { lngLat: { lat: number; lng: number } }) => {
+      if (timer !== undefined) {
+        window.clearTimeout(timer)
+        timer = undefined
+        return
+      }
+      const { lat, lng } = e.lngLat
+      timer = window.setTimeout(() => {
+        timer = undefined
+        setPinned({ lat, lon: lng })
+      }, DOUBLE_TAP_MS)
+    }
+    const canvas = map.getCanvas()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter') return
+      const c = map.getCenter()
+      setPinned({ lat: c.lat, lon: c.lng })
+      setReadoutFocus((n) => n + 1)
+    }
+    map.on('click', onClick)
+    canvas.addEventListener('keydown', onKey)
+    return () => {
+      window.clearTimeout(timer)
+      map.off('click', onClick)
+      canvas.removeEventListener('keydown', onKey)
+    }
+  }, [map, setPinned])
+
+  // A search result: center the map there and pin the readout (06 → 05).
+  // Jumps instead of flying with reduced motion (Week 7).
+  const pickPlace = (place: Place) => {
+    setSheet(undefined)
+    addRecentPlace(place)
+    setPinned({ lat: place.lat, lon: place.lon })
+    setReadoutFocus((n) => n + 1)
+    if (!map) return
+    const reduceMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    const view = {
+      center: [place.lon, place.lat] as [number, number],
+      zoom: Math.max(map.getZoom(), SEARCH_ZOOM),
+    }
+    if (reduceMotion) map.jumpTo(view)
+    else map.flyTo({ ...view, duration: 1200 })
+  }
+
+  const closeReadout = () => {
+    const hadFocus = document.activeElement?.closest('.readout') !== null
+    setPinned(undefined)
+    // Focus goes back to the map (Week 7 spec).
+    if (hadFocus) map?.getCanvas().focus()
+  }
+
   // Page title and the address follow the view (Week 8 piece 1, Week 9).
   useEffect(() => {
     if (!run || !frameTime) {
@@ -280,13 +353,19 @@ export function MapScreen() {
     <div className="map-screen">
       {/* While a sheet is open, the map and its controls are hidden from
           screen readers and can't take focus (Week 7). */}
-      <div className="map-layer" inert={sheet !== undefined}>
+      <div
+        className="map-layer"
+        inert={sheet !== undefined || settings !== undefined}
+      >
         {/* Status messages are first in the reading order (Week 7). */}
         <div className="visually-hidden" role="status" aria-live="polite">
           {announcement}
         </div>
 
-        <TopButtons onSearch={notYet} onSettings={notYet} />
+        <TopButtons
+          onSearch={() => setSheet('search')}
+          onSettings={() => setSettings('top')}
+        />
 
         <MapView
           theme={theme}
@@ -299,12 +378,28 @@ export function MapScreen() {
           onError={setMapError}
         />
 
-        {error && (
-          <div className="error-card" role="alert">
-            <span className="t-body-strong">Couldn't load this hour</span>
-            <span className="t-caption">{error}</span>
-          </div>
-        )}
+        {/* Below the top buttons: the error card, then the readout, which
+            comes right after the map in the focus order (Week 7). */}
+        <div className="top-stack">
+          {error && (
+            <div className="error-card" role="alert">
+              <span className="t-body-strong">Couldn't load this hour</span>
+              <span className="t-caption">{error}</span>
+            </div>
+          )}
+          {pinned && (
+            <PointReadout
+              map={map}
+              spot={pinned}
+              runs={data}
+              productId={productId}
+              frameTime={frameTime}
+              units={units}
+              focusKey={readoutFocus}
+              onClose={closeReadout}
+            />
+          )}
+        </div>
 
         <div className="bottom-stack" ref={bottomRef}>
           <Toast />
@@ -364,6 +459,33 @@ export function MapScreen() {
         <CreditsSheet
           productId={productId}
           onClose={() => setSheet(undefined)}
+          onOpenSettings={() => {
+            setSheet(undefined)
+            setSettings('about')
+          }}
+        />
+      )}
+      {sheet === 'search' && (
+        <LocationSearchSheet
+          recent={recentPlaces}
+          onPick={pickPlace}
+          onClose={() => setSheet(undefined)}
+        />
+      )}
+      {settings && (
+        <SettingsScreen
+          startAt={settings === 'about' ? 'about' : undefined}
+          onClose={() => {
+            const from = settings
+            setSettings(undefined)
+            // Opened from the credits sheet: back to the (i) button, which
+            // couldn't take focus while Settings covered the map.
+            if (from === 'about') {
+              requestAnimationFrame(() =>
+                document.querySelector<HTMLElement>('.credits-button')?.focus(),
+              )
+            }
+          }}
         />
       )}
     </div>

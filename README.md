@@ -14,9 +14,12 @@ In development (fall 2026). Live at [modelviewer-5yh.pages.dev](https://modelvie
 - Run label and product menus, step buttons labeled with the step size, and a forecast-hour slider with day ticks that snaps to the model's hours
 - Switch models at the same valid time, or pick a product from Recent or the College of DuPage style groups; a short message with Undo says when the app had to fall back or move the hour
 - Floating legend (tap to hide its labels), a legend sheet with every band, and a map credits sheet
-- Light and dark themes, following the phone's setting
+- Tap the map to pin a readout with the values at that spot (read from the same files the map draws, so they match the colors), titled with the coordinates; it follows hour, product and model changes
+- Location search (US cities and ZIP codes) with recent places; picking one centers the map and pins the readout there
+- Settings: light, dark or system theme; units (Default, All US, All metric, or one quantity at a time); every data source and license; all kept on the phone
+- Light and dark themes
 - Installable: add it to your phone's home screen and it opens full screen. The app itself is kept on the phone, so repeat opens are quicker; the weather data still comes from the network
-- The address follows the view, so it can be shared or reloaded: `?model=gfs&product=heights500&hour=39` (`&units=metric` and `&theme=dark` are test switches until Settings is built)
+- The address follows the view, so it can be shared or reloaded: `?model=gfs&product=heights500&hour=39` (`&units=metric` and `&theme=dark` still work as test switches for one visit; they aren't saved)
 
 ## Planned for v1
 
@@ -24,8 +27,8 @@ In development (fall 2026). Live at [modelviewer-5yh.pages.dev](https://modelvie
 - Products organized like College of DuPage: upper air (250 to 925 mb), surface, convective, precipitation and winter
 - Run label, forecast-hour slider with day ticks, and step buttons (done)
 - Switch models at the same valid time (done)
-- Tap the map for point values
-- Location search, units setting, theme setting
+- Tap the map for point values (done)
+- Location search, units setting, theme setting (done)
 - Loading, offline and error states
 - Installable on your phone's home screen (done)
 
@@ -75,11 +78,11 @@ The service worker is only in the production build. To try it locally, run `npm 
 ```
 src/
   app/        App shell: main layout, screens and providers
-  state/      Shared app state: model, product, valid time, units, theme; toasts
+  state/      Shared app state: model, product, valid time, units, theme, pinned spot, recent places; toasts
   data/       Model and product catalog, plus the data adapter
-  map/        Map view, basemap, weather layers, legend, map buttons and credits
+  map/        Map view, basemap, weather layers, legend, map buttons and credits, tap readout
   time/       Run label, forecast-hour slider and step buttons
-  features/   Model menu, model switch, product picker (location search and settings next)
+  features/   Model menu, model switch, product picker, location search, Settings
   ui/         Colors and type (theme.css), sheets and toasts
   lib/        Small shared helpers: units, time math, text measuring
 ```
@@ -90,6 +93,8 @@ src/
 - U.S. state and national borders: U.S. Census Bureau, via [us-atlas](https://github.com/topojson/us-atlas)
 - Weather model data: [Open-Meteo](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - HRRR simulated reflectivity: [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/), Iowa State University
+- Place search: [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api), place data from [GeoNames](https://www.geonames.org/) (CC BY 4.0)
+- Icons: [Lucide](https://lucide.dev/) (ISC license)
 
 ## License
 

@@ -437,12 +437,27 @@ html {
 
 /* ---------- Error card (S6; finished with the Week 11 states) ---------- */
 
-.error-card {
+/* Below the search and settings buttons: the error card and the tap
+   readout, stacked (Week 10). Clear of the zoom buttons and toasts, which
+   sit above the legend. */
+.top-stack {
   position: absolute;
   z-index: 3;
   top: calc(env(safe-area-inset-top) + 64px);
   left: 16px;
   right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.top-stack > * {
+  pointer-events: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+.error-card {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -873,4 +888,289 @@ html {
 .status-chip-coming {
   border-color: var(--ui-text);
   background: var(--ui-surface);
+}
+
+/* ---------- Tap readout (05, Week 10) ---------- */
+
+.readout {
+  padding: 10px 6px 12px 14px;
+  border-radius: var(--ui-radius-card);
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-float);
+  color: var(--ui-text);
+}
+.readout-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.readout-title {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* 18 px × in a 44 px tap area (Week 7) */
+.readout-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -10px -2px -10px 0;
+  color: var(--ui-text-secondary);
+}
+.readout-rows {
+  margin: 4px 8px 0 0;
+}
+.readout-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+}
+.readout-row dt {
+  color: var(--ui-text-secondary);
+}
+.readout-row dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.readout-pending {
+  color: var(--ui-text-disabled);
+}
+.readout-run {
+  margin: 6px 8px 0 0;
+  color: var(--ui-text-secondary);
+}
+.readout-pin {
+  color: var(--ui-text);
+  line-height: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 30%));
+}
+
+/* A text link at the bottom of a sheet (credits → Settings) */
+.sheet-link {
+  display: block;
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 4px;
+  color: var(--ui-accent);
+  text-align: left;
+}
+
+/* ---------- Location search (06, Week 10) ---------- */
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 0 4px;
+  padding: 0 4px 0 12px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--ui-text);
+  background: var(--ui-surface);
+  color: var(--ui-text-secondary);
+}
+.search-field:focus-within {
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 1px var(--ui-accent);
+}
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ui-text);
+  /* 16 px or more, so iPhone doesn't zoom in on focus */
+  font-size: max(1rem, 16px);
+}
+.search-field input::placeholder {
+  color: var(--ui-text-secondary);
+}
+.search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-field input:focus-visible {
+  box-shadow: none;
+}
+.search-clear {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--ui-text-secondary);
+}
+.search-status {
+  min-height: 0;
+  margin: 6px 2px;
+  color: var(--ui-text-secondary);
+}
+.search-status:empty {
+  margin: 4px 0;
+}
+.place-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.place-rows li + li {
+  border-top: 1px solid var(--ui-border);
+}
+.place-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  text-align: left;
+  color: var(--ui-text);
+}
+.place-row svg {
+  flex: none;
+  color: var(--ui-text-secondary);
+}
+.place-row:active {
+  background: var(--ui-surface-raised);
+}
+
+/* ---------- Settings (07, Week 10) ---------- */
+
+.settings-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: var(--ui-background);
+  color: var(--ui-text);
+  animation: fade-in 150ms ease-out;
+}
+.settings {
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: calc(env(safe-area-inset-top) + 4px) 16px
+    max(24px, env(safe-area-inset-bottom));
+}
+/* "Map" back link with a 44 px tap area (Week 7) */
+.back-link {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin-left: -6px;
+  padding-right: 12px;
+  color: var(--ui-text);
+}
+.settings-title {
+  margin: 0 0 10px;
+}
+.settings-section {
+  margin: 16px 0 8px;
+  color: var(--ui-text-secondary);
+}
+.settings-card {
+  border-radius: 14px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  padding: 4px 14px;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 0;
+  box-sizing: border-box;
+  text-align: left;
+  color: var(--ui-text);
+}
+.settings-row-button:active {
+  background: var(--ui-surface-raised);
+}
+.settings-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ui-text-secondary);
+  text-align: right;
+}
+.settings-note {
+  margin: 8px 2px 0;
+  color: var(--ui-text-secondary);
+}
+
+/* Segmented controls (Theme, Set all) as radio groups */
+.segmented {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--ui-accent-subtle);
+}
+.segment {
+  min-height: 33px;
+  padding: 0 10px;
+  border-radius: 7px;
+  color: var(--ui-text);
+}
+.segment.selected {
+  background: var(--ui-surface);
+  outline: 1px solid var(--ui-border);
+  outline-offset: -1px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 16%);
+}
+
+/* Unit choice lists (a sheet over Settings) */
+.choice-rows {
+  display: flex;
+  flex-direction: column;
+}
+.choice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 4px;
+  text-align: left;
+  color: var(--ui-text);
+}
+.choice-row + .choice-row {
+  border-top: 1px solid var(--ui-border);
+}
+.choice-row.selected {
+  font-weight: 600;
+}
+
+.about {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.about-item {
+  padding: 8px 0;
+}
+.about-item h3,
+.about-item p {
+  margin: 0;
+}
+.about-item p {
+  margin-top: 2px;
+  color: var(--ui-text-secondary);
+}
+.about-item a {
+  color: var(--ui-accent);
+  text-decoration: none;
+}
+.about-version {
+  border-top: 0;
 }

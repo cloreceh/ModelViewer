@@ -1,47 +1,6 @@
 import { product, type ProductId } from '../data/catalog'
 import { Sheet } from '../ui/Sheet'
-
-interface Credit {
-  name: string
-  href: string
-  what: string
-  extra?: { name: string; href: string } // a second link on the same row
-}
-
-const CREDITS: Record<
-  'openMeteo' | 'iem' | 'basemap' | 'osm' | 'census',
-  Credit
-> = {
-  openMeteo: {
-    name: 'Open-Meteo',
-    href: 'https://open-meteo.com/',
-    what: 'Model data (HRRR, GFS, ECMWF IFS) · CC BY 4.0',
-  },
-  iem: {
-    name: 'Iowa Environmental Mesonet',
-    href: 'https://mesonet.agron.iastate.edu/',
-    what: 'HRRR simulated reflectivity',
-  },
-  basemap: {
-    name: 'OpenFreeMap',
-    href: 'https://openfreemap.org/',
-    what: 'Basemap',
-  },
-  osm: {
-    name: '© OpenMapTiles',
-    href: 'https://www.openmaptiles.org/',
-    what: 'Map data',
-    extra: {
-      name: '© OpenStreetMap contributors',
-      href: 'https://www.openstreetmap.org/copyright',
-    },
-  },
-  census: {
-    name: 'U.S. Census Bureau',
-    href: 'https://www.census.gov/geographies/mapping-files.html',
-    what: 'State borders',
-  },
-}
+import { CREDITS, type Credit } from './credits'
 
 // The map credits sheet (09), opened from the (i) button: the sources in
 // the current view, each linking to its site. Replaces MapLibre's
@@ -50,9 +9,11 @@ const CREDITS: Record<
 export function CreditsSheet({
   productId,
   onClose,
+  onOpenSettings,
 }: {
   productId: ProductId
   onClose: () => void
+  onOpenSettings: () => void // opens Settings at About and credits
 }) {
   const layers = product(productId).layers
   const usesIem = layers.some((l) => l.kind === 'iem-reflectivity')
@@ -98,8 +59,13 @@ export function CreditsSheet({
           </li>
         ))}
       </ul>
-      {/* "Licenses and app info in Settings" links to Settings once it
-          exists (Week 10). */}
+      <button
+        type="button"
+        className="sheet-link t-callout-strong"
+        onClick={onOpenSettings}
+      >
+        Licenses and app info in Settings
+      </button>
     </Sheet>
   )
 }

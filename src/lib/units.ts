@@ -154,3 +154,73 @@ export function unitsKey(settings: UnitSettings): string {
     .join('-')
     .replace(/[°/]/g, '')
 }
+
+// ---------- Readout values (Week 10) ----------
+
+// Decimal places in the tap readout, per display unit: whole numbers for
+// temperature, wind, pressure, heights and CAPE; hundredths of an inch
+// (".02 in" on the legend is "0.02 in" here); tenths of mm and cm.
+const READING_DECIMALS: Record<DisplayUnit, number> = {
+  '°F': 0,
+  '°C': 0,
+  kt: 0,
+  mph: 0,
+  'm/s': 0,
+  in: 2,
+  mm: 1,
+  cm: 1,
+  mb: 0,
+  hPa: 0,
+  dam: 0,
+  'J/kg': 0,
+}
+
+// What a screen reader says for each unit.
+const SPOKEN_UNIT: Record<DisplayUnit, string> = {
+  '°F': 'degrees Fahrenheit',
+  '°C': 'degrees Celsius',
+  kt: 'knots',
+  mph: 'miles per hour',
+  'm/s': 'meters per second',
+  in: 'inches',
+  mm: 'millimeters',
+  cm: 'centimeters',
+  mb: 'millibars',
+  hPa: 'hectopascals',
+  dam: 'decameters',
+  'J/kg': 'joules per kilogram',
+}
+
+export interface Reading {
+  text: string // "46°F", "0.02 in", "45 kt from 250°"
+  spoken: string // "46 degrees Fahrenheit"
+}
+
+// A value from the map files (data units, e.g. °C) as the readout shows
+// it in the units setting. `direction` is where the wind comes from, in
+// degrees, for wind rows that have it.
+export function formatReading(
+  dataValue: number,
+  quantity: Quantity,
+  level: Level,
+  settings: UnitSettings,
+  direction?: number,
+): Reading {
+  const unit = displayUnit(quantity, level, settings)
+  const shown = fromDataUnits(dataValue, quantity, unit)
+  let number = shown.toFixed(READING_DECIMALS[unit])
+  // No "−0" or "−0.00" for values that round to zero.
+  if (Number(number) === 0)
+    number = Math.abs(Number(number)).toFixed(READING_DECIMALS[unit])
+  const negative = number.startsWith('-')
+  const digits = negative ? number.slice(1) : number
+  const degree = unit === '°F' || unit === '°C'
+  let text = `${negative ? '−' : ''}${digits}${degree ? unit : ` ${unit}`}`
+  let spoken = `${negative ? 'minus ' : ''}${digits} ${SPOKEN_UNIT[unit]}`
+  if (direction !== undefined && Number.isFinite(direction)) {
+    const deg = Math.round(((direction % 360) + 360) % 360) % 360
+    text += ` from ${deg}°`
+    spoken += ` from ${deg} degrees`
+  }
+  return { text, spoken }
+}
