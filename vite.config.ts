@@ -19,8 +19,9 @@ export default defineConfig({
     // the app shell (HTML, code, the map layer's workers and decoder, icons)
     // on the phone. Week 11 adds the basemap and the run lookups (below), so
     // with no connection the app opens on a map with the last run's label.
-    // Weather files and IEM tiles still come from the network every time;
-    // caching frames is left for the performance pass.
+    // Weather files aren't kept here: since Week 12 the map layer keeps
+    // the pieces it reads in its own cache (see map/omProtocol.ts). IEM
+    // reflectivity tiles are kept here (below).
     VitePWA({
       // A new version takes over on its own: when a push is deployed, the
       // next open loads it and the page reloads once (see main.tsx).
@@ -78,6 +79,20 @@ export default defineConfig({
             options: {
               cacheName: 'basemap',
               expiration: { maxEntries: 400, maxAgeSeconds: 30 * 24 * 3600 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          // IEM reflectivity tiles (Week 12): each address names its HRRR
+          // run and minute, so a tile never changes and can be served from
+          // the phone. Fetched ahead for the next hour (map/prefetchTiles.ts),
+          // and kept for stepping back and for offline.
+          {
+            urlPattern:
+              /^https:\/\/mesonet\.agron\.iastate\.edu\/cache\/tile\.py\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'reflectivity',
+              expiration: { maxEntries: 600, maxAgeSeconds: 2 * 24 * 3600 },
               cacheableResponse: { statuses: [200] },
             },
           },

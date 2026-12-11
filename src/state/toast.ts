@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 // One short message at a time (Week 3 "Toast" pattern), with an optional
-// action such as Undo. A new message replaces the one showing.
+// action such as "Back to HRRR". A new message replaces the one showing.
 export interface ToastMessage {
   id: number
   message: string

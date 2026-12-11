@@ -65,7 +65,7 @@ function useDelayed(on: boolean, ms: number): boolean {
   return on && shown
 }
 
-// The view before a model or product switch, for Undo and for working out
+// The view before a model or product switch, for the way back and for working out
 // whether the kept valid time had to move.
 interface Switch {
   key: string // model/product being switched to
@@ -116,13 +116,20 @@ export function MapScreen() {
   const switchRef = useRef<Switch | null>(null)
 
   const p = product(productId)
+  // The way back after a switch moved the view, named for where it goes
+  // ("Back to HRRR", or "Back to CAPE" when only the product changed).
+  // Was "Undo", which read as unclear in the Week 12 walkthrough.
   const undo = (before: Switch['before']) => ({
-    label: 'Undo',
+    label: `Back to ${
+      before.model !== useAppStore.getState().model
+        ? MODELS[before.model].label
+        : product(before.productId).shortLabel
+    }`,
     run: () => restore(before),
   })
 
   // A run that lacks one of the product's fields falls back to SLP and
-  // precipitation, with Undo (S3).
+  // precipitation, with a way back (S3).
   useEffect(() => {
     if (!data || data.available || productId === DEFAULT_PRODUCT) return
     const pending = switchRef.current
@@ -498,8 +505,8 @@ export function MapScreen() {
             <div className="offline-banner">
               <WifiOff size={18} strokeWidth={2} aria-hidden />
               <span className="t-callout">
-                You're offline. New runs and hours will load when you're back
-                online.
+                You're offline. Hours you've already viewed still show. New runs
+                and hours will load when you're back online.
               </span>
             </div>
           )}

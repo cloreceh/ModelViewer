@@ -10,6 +10,20 @@
       content="Weather model maps (HRRR, GFS, ECMWF) for people who read the models themselves."
     />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Open the connections the first map needs while the app code loads
+         (Week 12): weather files and run lookups, the basemap, and IEM's
+         reflectivity tiles. All three are read with CORS, hence crossorigin -->
+    <link
+      rel="preconnect"
+      href="https://openmeteo.s3.amazonaws.com"
+      crossorigin
+    />
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+    <link
+      rel="preconnect"
+      href="https://mesonet.agron.iastate.edu"
+      crossorigin
+    />
     <!-- Status bar color on Android: surface in each theme -->
     <meta
       name="theme-color"

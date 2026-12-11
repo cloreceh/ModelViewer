@@ -261,6 +261,11 @@ html {
 .run-valid {
   color: var(--ui-text-secondary);
 }
+/* The run's age next to its name (Week 12), quieter than the name. */
+.run-age {
+  color: var(--ui-text-secondary);
+  white-space: nowrap;
+}
 
 .product-menu {
   display: flex;
@@ -597,13 +602,25 @@ html {
   padding: 12px 0;
 }
 .toast:not(:has(.toast-action)) .toast-message {
-  padding-right: 14px;
+  padding-right: 0;
 }
 /* The action's tap area is the toast's full height (Week 7). */
 .toast-action {
   align-self: stretch;
-  padding: 0 14px;
+  padding: 0 4px 0 14px;
   color: var(--ui-toast-action);
+  white-space: nowrap;
+}
+/* Close (Week 12): a 44 px square at the toast's right end. */
+.toast-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  color: var(--ui-on-toast);
   border-radius: 0 var(--ui-radius-card) var(--ui-radius-card) 0;
 }
 

@@ -258,6 +258,22 @@ export function updateProductLayers(
   }
 }
 
+// The om:// addresses the product reads for a valid time, leaving out
+// layers with no data then (Week 12: what to prefetch for the next hour).
+export function omUrls(ctx: ProductContext, validTime: Date): string[] {
+  return sourceSpecs(ctx, validTime)
+    .filter((spec) => spec.url && !spec.hidden)
+    .map((spec) => spec.url!)
+}
+
+// The IEM tile templates the product shows for a valid time (Week 12:
+// reflectivity fetched ahead too).
+export function tileTemplates(ctx: ProductContext, validTime: Date): string[] {
+  return sourceSpecs(ctx, validTime)
+    .filter((spec) => spec.tiles && !spec.hidden)
+    .flatMap((spec) => spec.tiles!)
+}
+
 // Removes a product's layers and sources (before switching products).
 export function removeProductLayers(map: MapLibreMap, ctx: ProductContext) {
   product(ctx.product).layers.forEach((_, i) => {

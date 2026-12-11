@@ -6,9 +6,17 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { BASEMAP_STYLES, OPENING_VIEW, tuneBasemap } from './basemap'
 import { nationOutline, stateLines } from './boundaries'
-import { applyUnits, registerOmProtocol } from './omProtocol'
+import {
+  applyUnits,
+  prefetchFrame,
+  registerOmProtocol,
+  trackVisibleArea,
+} from './omProtocol'
+import { prefetchTiles } from './prefetchTiles'
 import {
   addProductLayers,
+  omUrls,
+  tileTemplates,
   removeProductLayers,
   updateProductLayers,
   type ProductContext,
@@ -64,6 +72,12 @@ export function MapView({
     zoom: OPENING_VIEW.zoom,
   })
   const [styleReady, setStyleReady] = useState<maplibregl.Map | null>(null)
+  // The hours being fetched ahead (Week 12), so a step can use them.
+  const prefetchRef = useRef<{
+    product: string // model/product they belong to
+    hours: number[] // the hours being fetched (ms)
+    controller: AbortController
+  }>(null)
   const onMapRef = useRef(onMap)
   const onErrorRef = useRef(onError)
   const onLoadingRef = useRef(onLoading)
@@ -89,6 +103,8 @@ export function MapView({
       attributionControl: false,
     })
     map.touchZoomRotate.disableRotation()
+    // Weather files are read only for the area on screen (Week 12).
+    trackVisibleArea(map)
     mapRef.current = map
     shownRef.current = null
     // ?debug exposes the map in the browser console (window.__map) for checks.
@@ -137,6 +153,8 @@ export function MapView({
     onMapRef.current(map)
 
     return () => {
+      prefetchRef.current?.controller.abort()
+      prefetchRef.current = null
       onMapRef.current(null)
       mapRef.current = null
       map.remove()
@@ -172,6 +190,18 @@ export function MapView({
       shown.ctx.runs === ctx.runs &&
       shown.ctx.units === ctx.units
     if (same && shown.time === time) return
+    // Fetches ahead for another product, or for hours nowhere near this
+    // one (a jump with the slider), are no longer needed. A fetch for the
+    // hour being stepped to keeps going: the map's reads join it.
+    const productKey = `${ctx.model}/${ctx.product}`
+    const ahead = prefetchRef.current
+    if (
+      ahead &&
+      (ahead.product !== productKey || !ahead.hours.includes(time))
+    ) {
+      ahead.controller.abort()
+      prefetchRef.current = null
+    }
     try {
       if (same) {
         updateProductLayers(map, ctx, frameTime)
@@ -184,8 +214,41 @@ export function MapView({
       // Loading until every tile for this hour is in (Week 11, S4). "idle"
       // also fires when a file fails, so the loading state never sticks.
       onLoadingRef.current(true)
+      const times = runs.main.validTimes
+      const at = times.findIndex((t) => t.getTime() === time)
+      // The hours either side: the next one for stepping forward, the one
+      // before for stepping back (usually already on the phone, so it costs
+      // little).
+      const neighbors = [times[at + 1], at > 0 ? times[at - 1] : undefined]
       map.once('idle', () => {
-        if (mapRef.current === map) onLoadingRef.current(false)
+        if (mapRef.current !== map) return
+        onLoadingRef.current(false)
+        // Once this hour is drawn, fetch the hours either side ahead for
+        // the area on screen (Week 12), so a step reads from the phone:
+        // Open-Meteo files into the block cache, IEM tiles into the service
+        // worker's cache. Only if this is still the hour on screen and
+        // there's a connection.
+        const now = shownRef.current
+        if (
+          at < 0 ||
+          !navigator.onLine ||
+          now?.ctx !== ctx ||
+          now.time !== time
+        )
+          return
+        // The previous fetches (around the last hour) are left to finish:
+        // they share hours with these, and they're small.
+        const hours = neighbors.filter((h): h is Date => h !== undefined)
+        const controller = new AbortController()
+        prefetchRef.current = {
+          product: productKey,
+          hours: hours.map((h) => h.getTime()),
+          controller,
+        }
+        for (const hour of hours) {
+          prefetchFrame(omUrls(ctx, hour), controller.signal)
+          prefetchTiles(map, tileTemplates(ctx, hour), controller.signal)
+        }
       })
     } catch (error) {
       onLoadingRef.current(false)
