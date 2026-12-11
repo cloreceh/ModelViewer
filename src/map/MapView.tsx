@@ -27,8 +27,10 @@ interface Props {
   frameTime?: Date // the valid time to draw
   padding: { top: number; bottom: number }
   label: string // what screen readers hear for the map region
+  reloadKey: number // bumped by "Try again" to load the weather afresh
   onMap: (map: maplibregl.Map | null) => void
   onError: (message: string) => void
+  onLoading: (loading: boolean) => void // the weather is still coming in
 }
 
 const debug = new URLSearchParams(window.location.search).has('debug')
@@ -43,13 +45,19 @@ export function MapView({
   frameTime,
   padding,
   label,
+  reloadKey,
   onMap,
   onError,
+  onLoading,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   // The weather now on the map, and the hour it shows.
-  const shownRef = useRef<{ ctx: ProductContext; time: number } | null>(null)
+  const shownRef = useRef<{
+    ctx: ProductContext
+    time: number
+    reload: number
+  } | null>(null)
   // The map view, kept when the theme changes and the map is rebuilt.
   const viewRef = useRef({
     center: OPENING_VIEW.center as maplibregl.LngLatLike,
@@ -58,9 +66,11 @@ export function MapView({
   const [styleReady, setStyleReady] = useState<maplibregl.Map | null>(null)
   const onMapRef = useRef(onMap)
   const onErrorRef = useRef(onError)
+  const onLoadingRef = useRef(onLoading)
   useEffect(() => {
     onMapRef.current = onMap
     onErrorRef.current = onError
+    onLoadingRef.current = onLoading
   })
 
   // Create the map (again when the theme changes).
@@ -156,23 +166,32 @@ export function MapView({
     }
     const same =
       shown &&
+      shown.reload === reloadKey &&
       shown.ctx.model === ctx.model &&
       shown.ctx.product === ctx.product &&
       shown.ctx.runs === ctx.runs &&
       shown.ctx.units === ctx.units
+    if (same && shown.time === time) return
     try {
       if (same) {
-        if (shown.time !== time) updateProductLayers(map, ctx, frameTime)
+        updateProductLayers(map, ctx, frameTime)
       } else {
         if (shown) removeProductLayers(map, shown.ctx)
         if (shown?.ctx.units !== units) applyUnits(units)
         addProductLayers(map, ctx, frameTime, 'state-lines')
       }
-      shownRef.current = { ctx, time }
+      shownRef.current = { ctx, time, reload: reloadKey }
+      // Loading until every tile for this hour is in (Week 11, S4). "idle"
+      // also fires when a file fails, so the loading state never sticks.
+      onLoadingRef.current(true)
+      map.once('idle', () => {
+        if (mapRef.current === map) onLoadingRef.current(false)
+      })
     } catch (error) {
+      onLoadingRef.current(false)
       onErrorRef.current((error as Error).message)
     }
-  }, [styleReady, runs, frameTime, units, theme])
+  }, [styleReady, runs, frameTime, units, theme, reloadKey])
 
   return (
     <div ref={containerRef} className="map" role="region" aria-label={label} />

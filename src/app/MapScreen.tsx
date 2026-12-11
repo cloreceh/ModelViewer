@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Map as MapLibreMap } from 'maplibre-gl'
+import { LoaderCircle, WifiOff } from 'lucide-react'
 import { LocationSearchSheet } from '../features/location-search/LocationSearchSheet'
 import { SettingsScreen } from '../features/settings/SettingsScreen'
 import { PointReadout } from '../map/PointReadout'
@@ -37,8 +38,8 @@ import { OPENING_VIEW } from '../map/basemap'
 import { useAppStore } from '../state/store'
 import { useTheme } from '../state/theme'
 import { BottomPanel } from '../time/BottomPanel'
-
-const APP_NAME = 'Model Viewer'
+import { APP_NAME } from './version'
+import { useOnline } from '../lib/useOnline'
 
 type SheetName = 'models' | 'products' | 'legend' | 'credits' | 'search'
 
@@ -46,6 +47,23 @@ type SheetName = 'models' | 'products' | 'legend' | 'credits' | 'search'
 const DOUBLE_TAP_MS = 300
 // Zoom a search result opens at (or closer, if the map already is).
 const SEARCH_ZOOM = 6
+// The loading state (S4) only shows when an hour takes longer than this,
+// so quick steps don't flash the map.
+const LOADING_DELAY_MS = 400
+
+// True once `on` has stayed true for `ms`; false as soon as it isn't.
+function useDelayed(on: boolean, ms: number): boolean {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!on) return
+    const timer = window.setTimeout(() => setShown(true), ms)
+    return () => {
+      window.clearTimeout(timer)
+      setShown(false)
+    }
+  }, [on, ms])
+  return on && shown
+}
 
 // The view before a model or product switch, for Undo and for working out
 // whether the kept valid time had to move.
@@ -77,9 +95,17 @@ export function MapScreen() {
   const addRecentPlace = useAppStore((s) => s.addRecentPlace)
   const theme = useTheme()
 
-  const { data, error: runError } = useProductRuns(model, productId)
+  const {
+    data,
+    error: runError,
+    retry: retryRuns,
+  } = useProductRuns(model, productId)
+  const online = useOnline()
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [mapError, setMapError] = useState<string>()
+  const [mapLoading, setMapLoading] = useState(false)
+  // Bumped by "Try again" so the map loads the weather afresh (S6).
+  const [reloadKey, setReloadKey] = useState(0)
   const [preview, setPreview] = useState<number>()
   const [announcement, setAnnouncement] = useState('')
   const [sheet, setSheet] = useState<SheetName>()
@@ -115,6 +141,22 @@ export function MapScreen() {
     // undo() only reads its argument
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, productId, model, setProduct, showToast])
+
+  // Reflectivity from an older HRRR run than the rest of the map (IEM can
+  // be about an hour behind Open-Meteo): say so once per pair of runs, so
+  // the run label isn't taken for the reflectivity's run (Week 11).
+  const iemNoted = useRef('')
+  useEffect(() => {
+    const iem = data?.iemRun
+    if (!data || !iem) return
+    const behind = hoursBetween(iem.runTime, data.main.referenceTime)
+    const key = `${iem.runTime.getTime()}/${data.main.referenceTime.getTime()}`
+    if (behind <= 0 || iemNoted.current === key) return
+    iemNoted.current = key
+    showToast(
+      `Reflectivity is from HRRR ${runName(iem.runTime)}, ${behind === 1 ? 'one run' : `${behind} runs`} behind.`,
+    )
+  }, [data, showToast])
 
   const range = useMemo(
     () =>
@@ -343,11 +385,54 @@ export function MapScreen() {
     }
   }
 
+  // Try again (S6): repeat a failed run lookup, or load the hour afresh.
+  const tryAgain = () => {
+    if (runError) retryRuns()
+    setMapError(undefined)
+    setReloadKey((n) => n + 1)
+  }
+
+  // Offline and back online (S5): say so, and when the connection comes
+  // back, load whatever failed while it was gone.
+  const latest = useRef({ runError, retryRuns })
+  useEffect(() => {
+    latest.current = { runError, retryRuns }
+  })
+  useEffect(() => {
+    const goOffline = () => setAnnouncement("You're offline")
+    const goOnline = () => {
+      setAnnouncement('Back online')
+      showToast('Back online.')
+      if (latest.current.runError) latest.current.retryRuns()
+      setMapError(undefined)
+      setReloadKey((n) => n + 1)
+    }
+    window.addEventListener('offline', goOffline)
+    window.addEventListener('online', goOnline)
+    return () => {
+      window.removeEventListener('offline', goOffline)
+      window.removeEventListener('online', goOnline)
+    }
+  }, [showToast])
+
+  // Loading (S4): the latest run, or the hour on screen. While offline the
+  // banner says why nothing new loads instead.
+  const runLoading = !data && !runError
+  const showLoading = useDelayed(
+    online && !runError && !mapError && (runLoading || mapLoading),
+    LOADING_DELAY_MS,
+  )
+  const loadingText =
+    !runLoading && run && frameTime
+      ? `Loading ${hourLabel(hoursBetween(run.referenceTime, frameTime))}…`
+      : 'Loading the latest run…'
+
   const mapLabel =
     run && frameTime
       ? `Map. ${MODELS[model].label} ${runName(run.referenceTime)}, ${p.label}, valid ${spokenValid(frameTime)}`
       : 'Map'
-  const error = runError ?? mapError
+  // Offline, failed loads are expected; the banner covers them.
+  const error = online ? (runError ?? mapError) : undefined
 
   return (
     <div className="map-screen">
@@ -360,6 +445,9 @@ export function MapScreen() {
         {/* Status messages are first in the reading order (Week 7). */}
         <div className="visually-hidden" role="status" aria-live="polite">
           {announcement}
+        </div>
+        <div className="visually-hidden" role="status" aria-live="polite">
+          {showLoading ? loadingText.replace('…', '') : ''}
         </div>
 
         <TopButtons
@@ -374,17 +462,64 @@ export function MapScreen() {
           frameTime={frameTime}
           padding={padding}
           label={mapLabel}
+          reloadKey={reloadKey}
           onMap={setMap}
           onError={setMapError}
+          onLoading={setMapLoading}
         />
+
+        {/* Loading (S4): the last frame stays, faded, with a small card in
+            the middle of the map. Panning still works underneath. */}
+        {showLoading && (
+          <>
+            <div className="map-veil" aria-hidden />
+            <div
+              className="loading-card"
+              aria-hidden
+              style={{
+                top: `calc(${OPENING_VIEW.padding.top}px + (100% - ${OPENING_VIEW.padding.top + bottomHeight}px) / 2)`,
+              }}
+            >
+              <LoaderCircle
+                className="spinner"
+                size={18}
+                strokeWidth={2.25}
+                aria-hidden
+              />
+              <span className="t-callout-strong">{loadingText}</span>
+            </div>
+          </>
+        )}
 
         {/* Below the top buttons: the error card, then the readout, which
             comes right after the map in the focus order (Week 7). */}
         <div className="top-stack">
+          {!online && (
+            <div className="offline-banner">
+              <WifiOff size={18} strokeWidth={2} aria-hidden />
+              <span className="t-callout">
+                You're offline. New runs and hours will load when you're back
+                online.
+              </span>
+            </div>
+          )}
           {error && (
             <div className="error-card" role="alert">
-              <span className="t-body-strong">Couldn't load this hour</span>
-              <span className="t-caption">{error}</span>
+              <div className="error-text">
+                <span className="t-body-strong">
+                  {runError
+                    ? "Couldn't load the latest run"
+                    : "Couldn't load this hour"}
+                </span>
+                <span className="t-caption">{error}</span>
+              </div>
+              <button
+                type="button"
+                className="error-retry t-callout-strong"
+                onClick={tryAgain}
+              >
+                Try again
+              </button>
             </div>
           )}
           {pinned && (

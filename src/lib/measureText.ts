@@ -14,8 +14,12 @@ export function textMeasurer(
   const family = getComputedStyle(document.body).fontFamily
   const px = sizeRem * (Number.isFinite(root) ? root : 16)
   return (text, bold = false) => {
-    if (!ctx) return text.length * px * 0.6
+    // Labels are drawn with tabular numbers, which a canvas can't measure;
+    // every digit is as wide as a 0 there, so measure them as 0s (Week 11:
+    // at 320 px, three-digit wind labels ran together).
+    const shape = text.replace(/[0-9]/g, '0')
+    if (!ctx) return shape.length * px * 0.6
     ctx.font = `${bold ? 700 : weight} ${px}px ${family}`
-    return ctx.measureText(text).width
+    return ctx.measureText(shape).width
   }
 }

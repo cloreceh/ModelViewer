@@ -1,12 +1,12 @@
-# ModelViewer
+# Pocket Met
 
 A mobile-first web app for viewing weather model output. Built for people with a meteorology background who get asked "is it going to rain tomorrow?" and want to answer from the models themselves, quickly, on their phone.
 
-ModelViewer is my capstone project for the MS in User Experience Design at Michigan State University (Fall 2026).
+Pocket Met is my capstone project for the MS in User Experience Design at Michigan State University (Fall 2026). The repository keeps its working name, ModelViewer.
 
 ## Status
 
-In development (fall 2026). Live at [modelviewer-5yh.pages.dev](https://modelviewer-5yh.pages.dev).
+Capstone build (December 2026). Live at [modelviewer-5yh.pages.dev](https://modelviewer-5yh.pages.dev).
 
 - Every core product draws on the map from Open-Meteo (HRRR, GFS, ECMWF), with contours, wind barbs, a freezing line and HRRR simulated reflectivity from IEM
 - Units follow a College of DuPage style mix by default
@@ -18,7 +18,8 @@ In development (fall 2026). Live at [modelviewer-5yh.pages.dev](https://modelvie
 - Location search (US cities and ZIP codes) with recent places; picking one centers the map and pins the readout there
 - Settings: light, dark or system theme; units (Default, All US, All metric, or one quantity at a time); every data source and license; all kept on the phone
 - Light and dark themes
-- Installable: add it to your phone's home screen and it opens full screen. The app itself is kept on the phone, so repeat opens are quicker; the weather data still comes from the network
+- Loading, error and offline states: a slow hour fades the map with a small "Loading F40…" card; a failed run or hour shows a card with Try again; with no connection a banner says so, and the app loads what failed once it's back online. A short note says when the reflectivity is from an older HRRR run than the rest of the map
+- Installable: add it to your phone's home screen and it opens full screen. The app itself, the basemap and the latest run lookups are kept on the phone, so repeat opens are quicker and the app still opens offline; the weather data still comes from the network
 - The address follows the view, so it can be shared or reloaded: `?model=gfs&product=heights500&hour=39` (`&units=metric` and `&theme=dark` still work as test switches for one visit; they aren't saved)
 
 ## Planned for v1
@@ -29,7 +30,7 @@ In development (fall 2026). Live at [modelviewer-5yh.pages.dev](https://modelvie
 - Switch models at the same valid time (done)
 - Tap the map for point values (done)
 - Location search, units setting, theme setting (done)
-- Loading, offline and error states
+- Loading, offline and error states (done)
 - Installable on your phone's home screen (done)
 
 Planned after the semester: meteogram and model comparison views, soundings, and my own data backend for more products.

@@ -3,6 +3,7 @@ import { MODELS, type ModelId } from '../../data/catalog'
 import { useModelRuns } from '../../data/useModelRuns'
 import { ageLabel, runName, spokenAge } from '../../lib/time'
 import { useAppStore } from '../../state/store'
+import { APP_NAME } from '../../app/version'
 
 // What each card says under the model name (screen 01).
 const DESCRIPTION: Record<ModelId, { text: string; spoken: string }> = {
@@ -30,7 +31,7 @@ export function ModelMenu() {
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    document.title = 'Choose a model · Model Viewer'
+    document.title = `Choose a model · ${APP_NAME}`
     headingRef.current?.focus()
   }, [])
 

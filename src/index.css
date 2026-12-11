@@ -459,17 +459,105 @@ html {
 }
 .error-card {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
   border-radius: var(--ui-radius-card);
   border: 1px solid var(--ui-border);
   background: var(--ui-surface);
   box-shadow: var(--ui-shadow-float);
   color: var(--ui-text-secondary);
 }
+.error-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .error-card .t-body-strong {
   color: var(--ui-error);
+}
+/* Try again (S6): an outlined pill with a 44 px tap area (Week 11) */
+.error-retry {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-accent);
+}
+.error-retry:active {
+  background: var(--ui-surface-raised);
+}
+
+/* ---------- Offline banner (S5, Week 11) ---------- */
+
+/* First in the stack under the top buttons, in the warning color. */
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--ui-radius-card);
+  border: 1px solid var(--ui-warning);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-float);
+  color: var(--ui-text);
+}
+.offline-banner svg {
+  flex: none;
+  color: var(--ui-warning);
+}
+
+/* ---------- Loading (S4, Week 11) ---------- */
+
+/* The last frame stays on screen, faded under `surface` at 45%. */
+.map-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--ui-surface);
+  opacity: 0.45;
+  pointer-events: none;
+  animation: fade-in 150ms ease-out;
+}
+/* A small card in the middle of the map (top is set inline from the
+   height of the bottom panel). */
+.loading-card {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-float);
+  color: var(--ui-text);
+  white-space: nowrap;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.spinner {
+  color: var(--ui-accent);
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Reduced motion: the spinner holds still (the text still says loading). */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
 }
 
 /* While a sheet is open the map layer is inert; it fills the screen. */
@@ -1173,4 +1261,35 @@ html {
 }
 .about-version {
   border-top: 0;
+}
+
+/* ---------- Something went wrong (error boundary, Week 11) ---------- */
+
+.crash-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 24px;
+  background: var(--ui-background);
+  color: var(--ui-text);
+}
+.crash-screen h1,
+.crash-screen p {
+  margin: 0;
+}
+.crash-reload {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  background: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.crash-detail {
+  color: var(--ui-text-secondary);
+  overflow-wrap: anywhere;
 }

@@ -12,7 +12,7 @@ import {
   type UnitSettings,
 } from '../../lib/units'
 import { CREDITS } from '../../map/credits'
-import { APP_VERSION, SOURCE_URL } from '../../app/version'
+import { APP_NAME, APP_VERSION, SOURCE_URL } from '../../app/version'
 import { useAppStore, type ThemeSetting } from '../../state/store'
 import { Sheet } from '../../ui/Sheet'
 
@@ -341,7 +341,9 @@ export function SettingsScreen({ startAt, onClose }: Props) {
           </About>
           <div className="settings-row about-version">
             <span className="t-body">Version</span>
-            <span className="settings-value t-callout">{APP_VERSION}</span>
+            <span className="settings-value t-callout">
+              {APP_NAME} {APP_VERSION}
+            </span>
           </div>
         </div>
       </div>

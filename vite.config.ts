@@ -17,9 +17,10 @@ export default defineConfig({
     react(),
     // Web app manifest and service worker (Week 8). The service worker keeps
     // the app shell (HTML, code, the map layer's workers and decoder, icons)
-    // on the phone. Weather files, the basemap and IEM tiles still come from
-    // the network every time; caching frames is part of the offline states
-    // (Week 11) and the performance pass.
+    // on the phone. Week 11 adds the basemap and the run lookups (below), so
+    // with no connection the app opens on a map with the last run's label.
+    // Weather files and IEM tiles still come from the network every time;
+    // caching frames is left for the performance pass.
     VitePWA({
       // A new version takes over on its own: when a push is deployed, the
       // next open loads it and the page reloads once (see main.tsx).
@@ -27,9 +28,9 @@ export default defineConfig({
       injectRegister: false,
       manifest: {
         id: '/',
-        // Placeholder name until the app is named (open decision)
-        name: 'Model Viewer',
-        short_name: 'Model Viewer',
+        // Named Pocket Met in Week 11 (was the working title Model Viewer)
+        name: 'Pocket Met',
+        short_name: 'Pocket Met',
         description:
           'Weather model maps (HRRR, GFS, ECMWF) for people who read the models themselves.',
         lang: 'en',
@@ -41,7 +42,7 @@ export default defineConfig({
         // `surface` (status bar on Android) and `background` (splash screen)
         theme_color: '#FFFFFF',
         background_color: '#F4F4F2',
-        // Placeholder icon B, exported from Figma (Week 6)
+        // The Pocket Met icon (Week 11), drawn from the Figma master
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -67,6 +68,31 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Any address (?model=gfs&...) opens the cached page
         navigateFallback: 'index.html',
+        runtimeCaching: [
+          // Basemap style, tiles, fonts and sprites (OpenFreeMap): shown from
+          // the phone, then refreshed in the background. Offline, the map
+          // still draws wherever it was looked at before (Week 11).
+          {
+            urlPattern: /^https:\/\/tiles\.openfreemap\.org\//,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'basemap',
+              expiration: { maxEntries: 400, maxAgeSeconds: 30 * 24 * 3600 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          // Run lookups (latest.json): always asked for fresh, with the last
+          // answer kept for when there's no connection.
+          {
+            urlPattern: /\/data_spatial\/[^/]+\/latest\.json$/,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'runs',
+              expiration: { maxEntries: 20 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
   ],

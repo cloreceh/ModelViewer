@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './ui/theme.css'
 import './index.css'
 import App from './App.tsx'
+import { ErrorBoundary } from './app/ErrorBoundary'
 import { registerSW } from 'virtual:pwa-register'
 
 // Service worker (Week 8): keeps the app shell on the phone. When a new
@@ -12,6 +13,8 @@ registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )
